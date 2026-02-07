@@ -5,17 +5,34 @@ const chatDiv = document.getElementById("chat");
 const errorP = document.getElementById("error");
 const messagesDiv = document.getElementById("messages");
 
+document.getElementById("createBtn").onclick = () => {
+  const duration = Number(document.getElementById("createDuration").value);
+
+  socket.emit("createRoom", { duration }, (roomCode) => {
+    document.getElementById("roomCodeDisplay").textContent =
+      "Room code: " + roomCode;
+  });
+};
+
+
 document.getElementById("joinBtn").onclick = () => {
   const username = document.getElementById("username").value.trim();
-  const password = document.getElementById("password").value;
+  const roomCodeInput = document.getElementById("roomCode").value.trim();
+  const roomCode = roomCodeInput ? roomCodeInput.toUpperCase() : null;
 
-  if (!username) {
-    errorP.textContent = "Enter a username";
-    return;
-  }
+  if (!username) return;
 
-  socket.emit("join", { username, password });
+  socket.emit("join", { username, roomCode });
 };
+
+document.getElementById("joinGeneralBtn").onclick = () => {
+  const username = document.getElementById("username").value.trim();
+  if (!username) return;
+
+  socket.emit("join", { username });
+};
+
+
 
 socket.on("joined", () => {
   loginDiv.style.display = "none";
@@ -34,6 +51,13 @@ document.getElementById("sendBtn").onclick = () => {
   socket.emit("message", msg);
   input.value = "";
 };
+
+document.getElementById("msgInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    document.getElementById("sendBtn").click();
+  }
+});
+
 
 socket.on("message", (text) => {
   addMessage(text);

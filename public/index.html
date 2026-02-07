@@ -5,6 +5,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="card">
+    <h3>Create convo</h3>
+    <select id="createDuration">
+      <option value="3600000">1 hour</option>
+      <option value="7200000">2 hours</option>
+    </select>
+    <button id="createBtn">Create</button>
+    <p id="roomCodeDisplay"></p>
+  </div>
 
   <div class="container">
 
@@ -12,9 +21,17 @@
       <h2>Join chat</h2>
       <input id="username" placeholder="Your name">
       <input id="password" type="password" placeholder="Room password">
+      <input id="roomCode" placeholder="Room code">
       <button id="joinBtn">Join</button>
+      <button id="joinGeneralBtn">Join General</button>
       <p id="error"></p>
     </div>
+
+    <select id="duration">
+      <option value="0">General (temporary)</option>
+      <option value="3600000">Convo – 1 hour</option>
+      <option value="7200000">Convo – 2 hours</option>
+    </select>
 
     <div id="chat" class="card" style="display:none;">
       <div id="messages"></div>

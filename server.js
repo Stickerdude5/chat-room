@@ -1,3 +1,20 @@
+const rooms = {};
+
+rooms["GENERAL"] = {
+  expiresAt: null,
+  messages: []
+};
+
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 5; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -8,33 +25,62 @@ const io = new Server(server);
 
 app.use(express.static("public"));
 
-const rooms = {
-  coffee: "room_coffee",
-  study: "room_study"
-};
-
 io.on("connection", (socket) => {
-  let currentRoom = null;
   let username = null;
+  let currentRoom = null;
 
-  socket.on("join", ({ username: name, password }) => {
-    const room = rooms[password];
-    if (!room) {
-      socket.emit("errorMessage", "Wrong password");
+  socket.on("createRoom", ({ duration }, callback) => {
+    const roomCode = generateRoomCode();
+    rooms[roomCode] = {
+      expiresAt: duration ? Date.now() + duration : null,
+      messages: []
+    };
+    callback(roomCode);
+  });
+
+  socket.on("join", ({ username: name, roomCode }) => {
+    username = name;
+
+    // General chat
+    if (!roomCode) {
+      currentRoom = "GENERAL";
+      socket.join("GENERAL");
+      socket.emit("joined");
+      socket.to("GENERAL").emit("message", `${username} is online`);
       return;
     }
 
-    username = name;
-    currentRoom = room;
-    socket.join(room);
+    // Convo rooms
+    const room = rooms[roomCode];
+    if (!room) {
+      socket.emit("errorMessage", "Room does not exist");
+      return;
+    }
 
+    currentRoom = roomCode;
+    socket.join(roomCode);
     socket.emit("joined");
-    socket.to(room).emit("message", `${username} is online`);
+
+    room.messages.forEach(m => {
+      socket.emit("message", `${m.user}: ${m.text}`);
+    });
+
+    socket.to(roomCode).emit("message", `${username} is online`);
   });
 
   socket.on("message", (msg) => {
     if (!currentRoom || !username) return;
-    io.to(currentRoom).emit("message", `${username}: ${msg}`);
+
+    const formatted = `${username}: ${msg}`;
+    io.to(currentRoom).emit("message", formatted);
+
+    if (currentRoom !== "GENERAL") {
+      rooms[currentRoom].messages.push({
+        user: username,
+        text: msg,
+        time: Date.now()
+      });
+    }
   });
 
   socket.on("disconnect", () => {
@@ -44,6 +90,17 @@ io.on("connection", (socket) => {
   });
 });
 
+
+setInterval(() => {
+  const now = Date.now();
+  for (const code in rooms) {
+    const room = rooms[code];
+    if (room.expiresAt && room.expiresAt < now) {
+      delete rooms[code];
+      console.log("Deleted room:", code);
+    }
+  }
+}, 60000);
 
 const PORT = process.env.PORT || 3000;
 
