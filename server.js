@@ -5,6 +5,9 @@ rooms["GENERAL"] = {
   messages: []
 };
 
+
+
+
 function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
@@ -14,6 +17,9 @@ function generateRoomCode() {
   return code;
 }
 
+function getPublicRooms() {
+  return Object.keys(rooms).filter(code => code !== "GENERAL");
+}
 
 const express = require("express");
 const http = require("http");
@@ -28,7 +34,8 @@ app.use(express.static("public"));
 io.on("connection", (socket) => {
   let username = null;
   let currentRoom = null;
-
+  socket.emit("roomList", getPublicRooms());
+  io.emit("roomList", getPublicRooms());
   socket.on("createRoom", ({ duration }, callback) => {
     const roomCode = generateRoomCode();
     rooms[roomCode] = {
@@ -46,6 +53,9 @@ io.on("connection", (socket) => {
       currentRoom = "GENERAL";
       socket.join("GENERAL");
       socket.emit("joined");
+      socket.emit("roomInfo", {
+        roomCode: currentRoom
+      });
       socket.to("GENERAL").emit("message", `${username} is online`);
       return;
     }
@@ -60,6 +70,10 @@ io.on("connection", (socket) => {
     currentRoom = roomCode;
     socket.join(roomCode);
     socket.emit("joined");
+    socket.emit("roomInfo", {
+      roomCode: currentRoom
+    });
+
 
     room.messages.forEach(m => {
       socket.emit("message", `${m.user}: ${m.text}`);
@@ -67,6 +81,17 @@ io.on("connection", (socket) => {
 
     socket.to(roomCode).emit("message", `${username} is online`);
   });
+
+  socket.on("leaveRoom", () => {
+    if (!currentRoom) return;
+
+    socket.leave(currentRoom);
+    socket.to(currentRoom).emit("message", `${username} left the chat`);
+
+    currentRoom = null;
+    socket.emit("roomInfo", { roomCode: null });
+  });
+
 
   socket.on("message", (msg) => {
     if (!currentRoom || !username) return;
@@ -88,6 +113,14 @@ io.on("connection", (socket) => {
       socket.to(currentRoom).emit("message", `${username} left the chat`);
     }
   });
+  socket.on("deleteRoom", (roomCode) => {
+    if (roomCode === "GENERAL") return;
+    if (!rooms[roomCode]) return;
+
+    delete rooms[roomCode];
+    io.emit("roomList", getPublicRooms());
+  });
+
 });
 
 
