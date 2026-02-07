@@ -15,23 +15,35 @@ const rooms = {
 
 io.on("connection", (socket) => {
   let currentRoom = null;
+  let username = null;
 
-  socket.on("join", (password) => {
+  socket.on("join", ({ username: name, password }) => {
     const room = rooms[password];
     if (!room) {
       socket.emit("errorMessage", "Wrong password");
       return;
     }
+
+    username = name;
     currentRoom = room;
     socket.join(room);
+
     socket.emit("joined");
+    socket.to(room).emit("message", `${username} is online`);
   });
 
   socket.on("message", (msg) => {
-    if (!currentRoom) return;
-    socket.to(currentRoom).emit("message", msg);
+    if (!currentRoom || !username) return;
+    io.to(currentRoom).emit("message", `${username}: ${msg}`);
+  });
+
+  socket.on("disconnect", () => {
+    if (currentRoom && username) {
+      socket.to(currentRoom).emit("message", `${username} left the chat`);
+    }
   });
 });
+
 
 const PORT = process.env.PORT || 3000;
 

@@ -3,10 +3,18 @@ const socket = io();
 const loginDiv = document.getElementById("login");
 const chatDiv = document.getElementById("chat");
 const errorP = document.getElementById("error");
+const messagesDiv = document.getElementById("messages");
 
 document.getElementById("joinBtn").onclick = () => {
+  const username = document.getElementById("username").value.trim();
   const password = document.getElementById("password").value;
-  socket.emit("join", password);
+
+  if (!username) {
+    errorP.textContent = "Enter a username";
+    return;
+  }
+
+  socket.emit("join", { username, password });
 };
 
 socket.on("joined", () => {
@@ -20,20 +28,20 @@ socket.on("errorMessage", (msg) => {
 
 document.getElementById("sendBtn").onclick = () => {
   const input = document.getElementById("msgInput");
-  const msg = input.value;
+  const msg = input.value.trim();
   if (!msg) return;
 
-  addMessage("You: " + msg);
   socket.emit("message", msg);
   input.value = "";
 };
 
-socket.on("message", (msg) => {
-  addMessage("Friend: " + msg);
+socket.on("message", (text) => {
+  addMessage(text);
 });
 
 function addMessage(text) {
   const div = document.createElement("div");
   div.textContent = text;
-  document.getElementById("messages").appendChild(div);
+  messagesDiv.appendChild(div);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
