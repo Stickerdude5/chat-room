@@ -1,21 +1,28 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Private Chat</title>
+  <title>Maths in Focus, Year 12, Margaret Grove</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div id="login">
-    <h3>Enter room password</h3>
-    <input id="password" type="password">
-    <button id="joinBtn">Join</button>
-    <p id="error"></p>
-  </div>
+  <div class="container">
 
-  <div id="chat" style="display:none;">
-    <div id="messages"></div>
-    <input id="msgInput" placeholder="Type a message">
-    <button id="sendBtn">Send</button>
+    <div id="login" class="card">
+      <h2>Enter room password</h2>
+      <input id="password" type="password" placeholder="Room password">
+      <button id="joinBtn">Join</button>
+      <p id="error"></p>
+    </div>
+
+    <div id="chat" class="card" style="display:none;">
+      <div id="messages"></div>
+      <div class="input-row">
+        <input id="msgInput" placeholder="Type a message">
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
